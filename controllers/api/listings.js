@@ -3,7 +3,7 @@ const Notification = require("../../models/notification.js");
 const Booking = require("../../models/booking.js");
 const User = require("../../models/user.js");
 const axios = require('axios');
-const { getEmbedding, getRecommendations } = require("../../utils/aiService");
+const { getRecommendations } = require("../../utils/aiService");
 const { getCollection } = require("../../db.js");
 
 const mapToken = process.env.MAP_TOKEN;
@@ -150,13 +150,6 @@ module.exports.createListing = async (req, res) => {
 
         newListing.text_for_ai = textForAI;
 
-        // Generate Vector
-        const vector = await getEmbedding(textForAI);
-        if (vector && vector.length > 0) {
-            newListing.embedding = vector;
-        }
-        // -------------------------
-
         await newListing.save();
         res.status(201).json(newListing);
 
@@ -219,11 +212,7 @@ module.exports.updateListing = async (req, res) => {
         `.trim();
 
         listing.text_for_ai = textForAI;
-
-        const vector = await getEmbedding(textForAI);
-        if (vector && vector.length > 0) {
-            listing.embedding = vector;
-        }
+                
         // ---------------------------------
 
         // --- 3. SMART NOTIFICATION: PRICE DROP ---
