@@ -8,6 +8,9 @@ const { getCollection } = require("../../db.js");
 
 const mapToken = process.env.MAP_TOKEN;
 
+// Only these fields may be changed through the edit form
+const EDITABLE_FIELDS = ["title", "description", "price", "location", "country", "category", "maxGuests", "amenities"];
+
 module.exports.getCollections = async (req, res) => {
     try {
         const targetCategories = [
@@ -162,7 +165,12 @@ module.exports.createListing = async (req, res) => {
 module.exports.updateListing = async (req, res) => {
     try {
         const { id } = req.params;
-        const updateData = req.body.listing;
+        const updateData = {};
+        for (const field of EDITABLE_FIELDS) {
+            if (req.body.listing && req.body.listing[field] !== undefined) {
+                updateData[field] = req.body.listing[field];
+            }
+        }
 
         if (Array.isArray(updateData.category)) {
             updateData.category = updateData.category[0];
@@ -212,7 +220,7 @@ module.exports.updateListing = async (req, res) => {
         `.trim();
 
         listing.text_for_ai = textForAI;
-                
+
         // ---------------------------------
 
         // --- 3. SMART NOTIFICATION: PRICE DROP ---
