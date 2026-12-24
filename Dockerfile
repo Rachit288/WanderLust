@@ -10,4 +10,4 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 USER node
 EXPOSE 8080
-CMD ["node", "app.js"]
+CMD ["node", "server.js"]
