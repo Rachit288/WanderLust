@@ -1,0 +1,57 @@
+# WanderLust/.github/workflows/ci.yml
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Least privilege: these jobs only read the repo and use no secrets
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the older, now-pointless run
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Install and check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # No tests exist yet, so at least make sure every server file parses.
+      # public/ holds browser scripts that may use ES modules, so it is skipped.
+      - name: Syntax-check server files
+        run: git ls-files -z '*.js' ':!public' | xargs -0 -n1 node --check
+
+      # Report only for now: the project has known vulnerable dependencies we have not fixed yet.
+      # Remove continue-on-error once the audit is clean.
+      - name: Dependency audit
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
