@@ -42,6 +42,37 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
         continue-on-error: true
 
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # A real MongoDB for the suite, the same image the local test database uses
+    services:
+      mongo:
+        image: mongo:8.0
+        ports:
+          - 27018:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      TEST_MONGO_URL: mongodb://127.0.0.1:27018/staynest_test
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npx jest --ci
+
   docker:
     name: Docker image builds
     runs-on: ubuntu-latest
