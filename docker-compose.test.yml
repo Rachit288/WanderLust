@@ -1,0 +1,19 @@
+# A throwaway MongoDB for the test suite. Tests never touch Atlas.
+#
+#   npm run test:db:up      start it and wait until it accepts connections
+#   npm test
+#   npm run test:db:down    stop it and free the memory
+services:
+  mongo-test:
+    image: mongo:8.0
+    ports:
+      - "27018:27017"   # 27018 so it never clashes with a MongoDB already installed on 27017
+    # Cap the storage engine's cache; the default sizes itself from the machine's total RAM
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    tmpfs:
+      - /data/db        # data lives in RAM: fast, and gone when the container stops
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
