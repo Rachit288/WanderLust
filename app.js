@@ -108,6 +108,18 @@ function createApp({ sessionStore } = {}) {
 
     app.use((err, req, res, next) => {
         let { statusCode = 500, message = "Something went wrong!" } = err;
+
+        // A malformed ObjectId in the URL is the client's mistake, not a server error
+        if (err.name === "CastError") {
+            statusCode = 400;
+            message = "Invalid id";
+        }
+
+        // API clients get JSON, not an HTML error page
+        if (req.originalUrl.startsWith("/api")) {
+            return res.status(statusCode).json({ message });
+        }
+
         res.status(statusCode).render("Error.ejs", { message });
     });
 

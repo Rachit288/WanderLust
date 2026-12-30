@@ -1,6 +1,7 @@
 const Listing = require("./models/listing.js");
 const Review = require("./models/review.js");
 const ExpressError = require("./utils/ExpressError.js");
+const wrapAsync = require("./utils/wrapAsync.js");
 const { listingSchema, bookingSchema } = require("./schema.js");
 const { reviewSchema } = require("./schema.js");
 
@@ -29,7 +30,9 @@ module.exports.saveRedirectUrl = (req, res, next) => {
     next();
 }
 
-module.exports.isOwner = async (req, res, next) => {
+// Wrapped in wrapAsync: Express 4 ignores a rejected promise, so without it a malformed id
+// (a CastError) would be an unhandled rejection that kills the process on Node 24.
+module.exports.isOwner = wrapAsync(async (req, res, next) => {
     let { id } = req.params;
     let listing = await Listing.findById(id);
 
@@ -41,7 +44,8 @@ module.exports.isOwner = async (req, res, next) => {
         return res.redirect("/listings");
     }
 
-    if (!listing.owner._id.equals(res.locals.currUser._id)) {
+    // A listing without an owner belongs to nobody, so nobody may edit it
+    if (!listing.owner || !listing.owner.equals(res.locals.currUser._id)) {
 
         if (isApiRequest(req)) {
             return res.status(403).json({ message: "You do not have permission to edit this listing" });
@@ -51,7 +55,7 @@ module.exports.isOwner = async (req, res, next) => {
         return res.redirect(`/listings/${id}`);
     }
     next();
-}
+});
 
 module.exports.validateListing = (req, res, next) => {
     let { error } = listingSchema.validate(req.body);
@@ -62,7 +66,7 @@ module.exports.validateListing = (req, res, next) => {
             return res.status(400).json({ message: "Validation Error", error: errMsg });
         }
 
-        throw new ExpressError(400, error);
+        throw new ExpressError(400, errMsg);
     } else {
         next();
     }
@@ -83,19 +87,19 @@ module.exports.validateReview = (req, res, next) => {
     }
 };
 
-module.exports.isReviewAuthor = async (req, res, next) => {
+module.exports.isReviewAuthor = wrapAsync(async (req, res, next) => {
     let { id, reviewId } = req.params;
     let review = await Review.findById(reviewId);
 
     if (!review) {
         if (isApiRequest(req)) {
-            return res.status(404).json({ meesage: "Review not found" });
+            return res.status(404).json({ message: "Review not found" });
         }
         req.flash("error", "Review not found");
         return res.redirect(`/listings/${id}`);
     }
 
-    if (!review.author.equals(res.locals.currUser._id)) {
+    if (!review.author || !review.author.equals(res.locals.currUser._id)) {
         if (isApiRequest(req)) {
             return res.status(403).json({ message: "You are not the author of this review" });
         }
@@ -105,7 +109,7 @@ module.exports.isReviewAuthor = async (req, res, next) => {
     }
 
     next();
-}
+});
 
 module.exports.validateBooking = (req, res, next) => {
     let { error } = bookingSchema.validate(req.body);
