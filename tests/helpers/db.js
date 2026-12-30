@@ -6,8 +6,13 @@ async function connect() {
     await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
 }
 
-// Empty every collection but keep the indexes. Call this before each test.
-async function clear() {
+// clear()                      empties every collection
+// clear(["Listing", "Notification"])  empties only those models' collections (faster, keeps users)
+async function clear(modelNames) {
+    if (modelNames) {
+        await Promise.all(modelNames.map((name) => mongoose.models[name].deleteMany({})));
+        return;
+    }
     const { collections } = mongoose.connection;
     await Promise.all(Object.values(collections).map((collection) => collection.deleteMany({})));
 }

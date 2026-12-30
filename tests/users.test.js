@@ -8,7 +8,7 @@ beforeAll(async () => {
     await connect();
     ({ app } = buildApp());
 });
-beforeEach(clear);
+beforeEach(() => clear());
 afterAll(disconnect);
 
 const alice = { username: "alice", email: "alice@example.com", password: "S3cret-pass!" };
